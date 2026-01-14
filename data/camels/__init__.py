@@ -1,14 +1,18 @@
 import os
+from typing import Final
 import pandas as pd
 from pandas import DataFrame
 
+# ==== Constants ==== #
+CURRENT_DIR: Final[str] = os.path.dirname(__file__) # The absolute path to the directory this file is in
+# =================== #
 
 # ==== Functions ==== #
 def _get_file_path(file_name: str) -> str:
     """
     Get the file relative to this directory
     """
-    file_path: str = os.path.join(__file__, file_name)
+    file_path: str = os.path.join(CURRENT_DIR, file_name)
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"Cannot find the file at {os.path.abspath(file_path)}")
     else:

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+version = "1.0.0"
+name = "potions-showcase"
+dependencies = [
+    "pandas",
+    "numpy",
+    "matplotlib"
+]
+
+[tool.setuptools]
+packages = ["data", "utils"]
