@@ -222,3 +222,7 @@ figures/
 data/**/*
 !data/**/
 !data/**/__init__.py
+
+misc/
+*.pickle
+**/rt_bad_parameter_sets.txt

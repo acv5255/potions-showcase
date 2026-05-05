@@ -1,36 +1,69 @@
+from dataclasses import dataclass
 import os
+from typing import Final, Literal, TypedDict
 import pickle
-from typing import Final
-from pandas import DataFrame
-import potions as pt  # type: ignore
+from emcee import EnsembleSampler, State  # type: ignore
+from pandas import DataFrame, Series
+import pandas as pd
+import potions as pt
+
+from utils.calibration import CalibrationData
+
+
+# ==== Types ==== #
+class SiteData(TypedDict):
+    forcing: pt.ForcingData
+    meas_streamflow: Series
+
+
+# =============== #
 
 # ==== Constants ==== #
 CURRENT_DIR: Final[str] = os.path.dirname(__file__)
 # =================== #
 
 
-# ==== Functions ==== #
-def _get_file_path(file_name: str) -> str:
+def _get_file_path(*path_strings: str) -> str:
     """Get the path to a file in this directory"""
-    return os.path.join(CURRENT_DIR, file_name)
+    return os.path.join(CURRENT_DIR, *path_strings)
 
 
-def load_camels_train_inputs() -> dict[str, DataFrame]:
-    """Load the training inputs"""
-    with open(_get_file_path("inputs/camels_train_inputs.pickle"), "rb") as f:
-        return pickle.load(f)  # type: ignore
+@dataclass
+class EastRiverData:
+    hbv: CalibrationData
+    potions: CalibrationData
 
 
-def load_camels_val_inputs() -> dict[str, DataFrame]:
-    """Load the validation inputs"""
-    with open(_get_file_path("inputs/camels_train_inputs.pickle"), "rb") as f:
-        return pickle.load(f)  # type: ignore
+@dataclass
+class EastRiverBounds:
+    hbv: dict[str, tuple[float, float]]
+    potions: dict[str, tuple[float, float]]
 
 
-def load_camels_test_inputs() -> dict[str, DataFrame]:
-    """Load the testing inputs"""
-    with open(_get_file_path("inputs/camels_train_inputs.pickle"), "rb") as f:
-        return pickle.load(f)  # type: ignore
+def load_east_river_data(
+    which: Literal["calibration", "testing"] = "calibration",
+) -> EastRiverData:
+
+    hbv_path: str = _get_file_path("east_river", f"hbv_{which}.pickle")
+    potions_path: str = _get_file_path("east_river", f"potions_{which}.pickle")
+
+    with open(hbv_path, "rb") as f:
+        hbv_data: CalibrationData = pickle.load(f)
+
+    with open(potions_path, "rb") as f:
+        potions_data: CalibrationData = pickle.load(f)
+
+    return EastRiverData(hbv_data, potions_data)
 
 
-# =================== #
+def load_east_river_bounds() -> EastRiverBounds:
+    hbv_path: str = _get_file_path("east_river", "hbv_bounds.pickle")
+    potions_path: str = _get_file_path("east_river", "potions_bounds.pickle")
+
+    with open(hbv_path, "rb") as f:
+        hbv_data: dict[str, tuple[float, float]] = pickle.load(f)
+
+    with open(potions_path, "rb") as f:
+        potions_data: dict[str, tuple[float, float]] = pickle.load(f)
+
+    return EastRiverBounds(hbv_data, potions_data)

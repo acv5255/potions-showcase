@@ -1,9 +1,11 @@
-rule download_camels_data:
+# ==== Constants ==== #
+
+# =================== #
+
+
+rule Calibrate_Colorado_Site:
     output:
-        "./data/raw/camels_streamflow.zip",
-        "./data/raw/camels_daymet_meteo.zip",
-        "./data/raw/camels_attributes.zip",
-    run:
-
-
-        "echo 'Don't have a command yet'"
+        "data/modeling/outputs/east_river/differential_evolution_outputs/hbv_differential_evolution_output.pickle",
+        "data/modeling/outputs/east_river/differential_evolution_outputs/potions_differential_evolution_output.pickle",
+    shell:
+        ""

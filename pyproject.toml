@@ -8,7 +8,13 @@ name = "potions-showcase"
 dependencies = [
     "pandas",
     "numpy",
-    "matplotlib"
+    "matplotlib",
+    "scipy",
+    "geopandas",
+    "papermill",
+    "seaborn",
+    "contextily",
+    "pyet"
 ]
 
 [tool.setuptools]
