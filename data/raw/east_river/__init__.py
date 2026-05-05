@@ -224,5 +224,3 @@ def load_pumphouse_discharge_cms() -> DataFrame:
 
     return pd.concat(dfs).set_index("date").sort_index().copy()
 
-
-# def load_daymet_data() ->

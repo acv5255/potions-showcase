@@ -1,3 +1,4 @@
+import os 
 from typing import Final
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
@@ -37,8 +38,15 @@ def set_rc_params() -> None:
     plt.rcParams["axes.spines.bottom"] = False
     plt.rcParams["axes.titlelocation"] = "left"
     plt.rcParams["axes.labelsize"] = 12
-    plt.rcParams["axes.titlesize"] = 12
+    plt.rcParams["axes.titlesize"] = 14
+    plt.rcParams["figure.titlesize"] = 18
+    plt.rcParams["figure.titleweight"] = "bold"
     plt.rcParams["legend.frameon"] = False
+
+
+def get_figure_dir() -> str:
+    cur_dir: str = os.path.dirname(__file__)
+    return os.path.abspath(os.path.join(cur_dir, "..", "figures"))
 
 
 def plot_hbv_discharge_components(sim_df: DataFrame) -> tuple[Figure, Axes]:

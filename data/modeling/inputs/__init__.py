@@ -39,6 +39,11 @@ class EastRiverBounds:
     hbv: dict[str, tuple[float, float]]
     potions: dict[str, tuple[float, float]]
 
+def load_input_series() -> DataFrame:
+    file_path: str = _get_file_path("east_river", "input_series.csv")
+
+    return pd.read_csv(file_path, index_col=0, parse_dates=True)
+
 
 def load_east_river_data(
     which: Literal["calibration", "testing"] = "calibration",
