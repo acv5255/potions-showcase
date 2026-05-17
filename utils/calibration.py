@@ -1,15 +1,16 @@
+import os
 from datetime import datetime
 from functools import partial
 import gc
-from multiprocessing import Pool, pool
+from multiprocessing import Pool
 import operator
 from typing import Any, Callable, Optional, TypedDict
-import cma  # type: ignore
 import pandas as pd
 from scipy.optimize import OptimizeResult, minimize, differential_evolution, root_scalar  # type: ignore
 import numpy as np
 from pandas import DataFrame, Series
 import potions as pt
+from data import get_data_dir
 
 _best_val = None
 _lock = None
@@ -26,6 +27,10 @@ OBJECTIVE_COMPARISONS: dict[str, Callable[[float, float], bool]] = {
     "bias": lambda x, y: abs(x) < y,
 }
 
+
+import numpy as np
+from multiprocessing import Manager
+from functools import partial
 
 class CalibrationData(TypedDict):
     network: pt.ReactionNetwork
@@ -194,9 +199,12 @@ def batch_function(
     config: CalibrationData,
     hydro_criteria: Optional[dict[str, float]] = None,
 ) -> Optional[BatchItem]:
-    model_res: pt.ModelResults | pt.HydroModelResults = arr_to_results(
-        arr, config, hydro_criteria=hydro_criteria
-    )
+    try:
+        model_res: pt.ModelResults | pt.HydroModelResults = arr_to_results(
+            arr, config, hydro_criteria=hydro_criteria
+        )
+    except pt.WaterVolumeError:
+        return None
 
     if isinstance(model_res, pt.HydroModelResults):
         return None
@@ -324,34 +332,24 @@ def minimize_func_callback(intermediate_result: OptimizeResult) -> bool:
     __obj_vals.append(intermediate_result.population_energies.copy())
     __iteration += 1
 
-    return False
+    # ==== Check to see if we should stop early ==== #
+    early_stop_file: str = os.path.join(get_data_dir(), "..", "scripts", "stop_early.txt")
+    should_stop: bool = False
+    if os.path.exists(early_stop_file):
+        with open(early_stop_file, "r") as f:
+            stop_iter: int = -1
+            try:
+                stop_iter = int(f.read().strip())
+                # print(f"Stopping after {stop_iter} iterations")
+                if __iteration >= stop_iter and stop_iter > 0:
+                    should_stop = True
+            except Exception as e:
+                print(f"Failed to read early stop file: {e}")
+                pass
 
+    # ============================================== #
 
-class CmaOptimizationResults(TypedDict):
-    cma_obj: cma.CMAEvolutionStrategy
-
-
-class CmaOptions(TypedDict):
-    maxfun: Optional[int]
-    iterations: Optional[int]
-
-
-def optimize_size_cma(
-    config: CalibrationData,
-    bounds: dict[str, tuple[float, float]],
-    cma_options: CmaOptions,
-    hydro_criteria: Optional[dict[str, float]] = None,
-) -> CmaOptimizationResults:
-    cost_func = partial(minimize_func, config=config, hydro_criteria=hydro_criteria)
-
-    x_0: np.ndarray = np.array([0.5 * (x[0] + x[1]) for x in bounds.values()])
-
-    es = cma.CMAEvolutionStrategy(sigma0=0.1, x0=x_0)
-
-    res = es.optimize(objective_fct=cost_func, n_jobs=23, **cma_options)
-
-    return {"cma_obj": res}
-
+    return should_stop
 
 class DeOptimizeResults(TypedDict):
     param_df: DataFrame
@@ -363,7 +361,7 @@ class DeOptions(TypedDict):
     maxiter: int
     popsize: int
     polish: bool
-    workers: int | Callable[[np.ndarray], float]
+    workers: int
     recombination: float
     mutation: float | tuple[float, float]
 
@@ -385,7 +383,7 @@ def optimize_site(
     __obj_vals = []
     __iteration = 0
     __start_time = datetime.now()
-
+ 
     param_names: list[str] = list(bounds.keys())
     bounds_list: list[tuple[float, float]] = list(bounds.values())
 
@@ -403,11 +401,12 @@ def optimize_site(
     if de_options["polish"] == True:
         de_options["polish"] = polish_func  # type: ignore
 
+    f = partial(minimize_func, config=config, hydro_criteria=hydro_criteria)
+
     # Run the differential evolution
     res: OptimizeResult = differential_evolution(
-        func=minimize_func,
+        func=f,
         bounds=list(bounds.values()),
-        args=(config, hydro_criteria),
         updating="deferred",
         callback=minimize_func_callback,
         seed=0,  # pyright: ignore[reportCallIssue]
